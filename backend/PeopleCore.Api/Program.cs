@@ -94,8 +94,8 @@ builder.Services.AddFluentValidationAutoValidation();
 // CORS
 builder.Services.AddCors(options =>
 {   
-    options.AddPolicy("AllowFrontend", policy =>
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+    options.AddPolicy("AllowAll", policy =>
+        policy.AllowAnyOrigin()
               .AllowAnyMethod()
               .AllowAnyHeader());
 });
@@ -119,7 +119,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandling();
 
-app.UseCors("AllowFrontend");
+app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
