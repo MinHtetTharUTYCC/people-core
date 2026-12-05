@@ -112,13 +112,10 @@ builder.Services.AddScoped<IPayrollService, PayrollService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
-// Temporarily disabled Swagger due to OpenApi compatibility issue
-// if (app.Environment.IsDevelopment())
-// {
-//     app.MapOpenApi();
-//     app.UseSwagger();
-//     app.UseSwaggerUI();
-// }
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 app.UseExceptionHandling();
 
@@ -137,6 +134,9 @@ using (var scope = app.Services.CreateScope())
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     await SeedData.SeedRolesAsync(roleManager);
+
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    await SeedData.SeedSuperUsersAsync(userManager);
 }
 
 app.Run();
