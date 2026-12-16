@@ -22,7 +22,9 @@
 
 			if (resp.data?.token) {
 				sessionStorage.setItem('auth_token', resp.data.token);
-				window.location.href = '/';
+				sessionStorage.setItem('auth_roles', JSON.stringify(resp.data.roles ?? []));
+				sessionStorage.setItem('auth_email', resp.data.email ?? email);
+				window.location.href = '/dashboard';
 			} else {
 				error = resp.errors?.[0]?.message || 'Login failed';
 			}

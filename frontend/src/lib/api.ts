@@ -4,17 +4,23 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5057';
 
 class ApiService {
 	private async fetchJson<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+		const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('auth_token') : null;
+		const headers = new Headers(options.headers);
+		headers.set('Content-Type', 'application/json');
+		if (token) headers.set('Authorization', `Bearer ${token}`);
+
 		const response = await fetch(`${BASE_URL}/api${endpoint}`, {
-			headers: {
-				'Content-Type': 'application/json',
-				...(options.headers || {})
-			},
-			...options
+			...options,
+			headers
 		});
 
 		const data = await response.json();
 
 		if (!response.ok) {
+			if (response.status === 401 && typeof window !== 'undefined') {
+				sessionStorage.clear();
+				window.location.href = '/login';
+			}
 			throw new Error(data.errors?.[0]?.message || data.message || 'Request failed');
 		}
 
@@ -25,8 +31,15 @@ class ApiService {
 		return this.fetchJson<ApiResponse<T>>(endpoint, options);
 	}
 
-	get<T>(endpoint: string): Promise<T> {
+	get<T = any>(endpoint: string): Promise<T> {
 		return this.fetchJson<T>(endpoint);
+	}
+
+	post<T = any>(endpoint: string, body?: unknown): Promise<T> {
+		return this.fetchJson<T>(endpoint, {
+			method: 'POST',
+			body: body === undefined ? undefined : JSON.stringify(body)
+		});
 	}
 
 	// Authentication

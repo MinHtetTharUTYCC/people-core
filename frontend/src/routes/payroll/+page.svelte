@@ -28,9 +28,9 @@
 
   {#if loading}
     <p class="text-gray-600">Loading payroll data...</p>
-  {else if error}
+  {:else if error}
     <p class="text-red-600">Error: {error}</p>
-  {else}
+  {:else}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
       <div class="p-4 rounded-md bg-gray-50">
         <h3 class="font-medium">Pay Runs</h3>

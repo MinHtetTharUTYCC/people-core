@@ -23,9 +23,9 @@
 
   {#if loading}
     <p class="text-gray-600">Loading leave requests...</p>
-  {else if error}
+  {:else if error}
     <p class="text-red-600">Error: {error}</p>
-  {else}
+  {:else}
     <div class="space-y-4">
       {#each leaveRequests as leave}
         <div class="p-4 border rounded-md hover:bg-gray-50">

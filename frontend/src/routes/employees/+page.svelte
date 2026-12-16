@@ -23,9 +23,9 @@
 
   {#if loading}
     <p class="text-gray-600">Loading employees...</p>
-  {else if error}
+  {:else if error}
     <p class="text-red-600">Error: {error}</p>
-  {else}
+  {:else}
     <div class="space-y-4">
       {#each employees as emp}
         <div class="p-4 border rounded-md hover:bg-gray-50">
