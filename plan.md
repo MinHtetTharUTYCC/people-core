@@ -302,6 +302,6 @@ The `PeopleCore.Tests/` project is reserved for future test implementation. It w
 
 ---
 
-## Frontend (Planned)
+## Frontend
 
-The `frontend/` directory is reserved for the future frontend application. No implementation yet - the API will be built first, then a frontend will consume it.
+The `frontend/` directory contains the SvelteKit web application. It currently provides a public landing page, authentication screens, a role-aware dashboard, and initial employee, department, leave, attendance, and payroll pages. The frontend remains under active development while CRUD workflows, dashboard data, API response alignment, and automated tests are expanded.

@@ -1,56 +1,67 @@
-# sv
+# PeopleCore frontend
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+The PeopleCore frontend is a SvelteKit application built with Svelte 5, TypeScript, Vite, and Tailwind CSS. It provides the public PeopleCore landing page and authenticated role-aware experiences for Admin, HR, and Employee users.
 
-## Creating a project
+## Requirements
 
-If you're seeing this, you've probably already done this step. Congrats!
+- Node.js
+- npm
+- A running PeopleCore API, normally at `http://localhost:5057`
 
-```sh
-# create a new project
-npx sv create my-app
-```
+## Install and run
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" tailwindcss="plugins:forms,typography" --no-install frontend
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+```bash
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+The development server is normally available at `http://localhost:5173`.
 
-To create a production version of your app:
+## API configuration
 
-```sh
-npm run build
+The API client reads `VITE_API_BASE_URL` and defaults to `http://localhost:5057` when the variable is not set.
+
+For a local `.env` file:
+
+```text
+VITE_API_BASE_URL=http://localhost:5057
 ```
 
-You can preview the production build with `npm run preview`.
+`vite.config.ts` also defines a development `/api` proxy to the backend. If you change the backend port, update the API base URL and proxy target together.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Routes
+
+- `/` — public landing page
+- `/login` — login
+- `/register` — registration
+- `/dashboard` — authenticated role-aware dashboard
+- `/employees` — employee management
+- `/departments` — department management
+- `/leave` — leave requests and approvals
+- `/attendance` — clock-in/out and attendance history
+- `/payroll` — payroll screens
+
+The dashboard reads the authenticated user role and shows the navigation and actions intended for that role. The API client attaches the browser session’s JWT bearer token to requests and redirects expired sessions to `/login`.
+
+## Commands
+
+```bash
+npm run dev       # Start the development server
+npm run check     # Run Svelte and TypeScript checks
+npm run build     # Create a production build
+npm run preview   # Preview the production build
+npm run test      # Run unit tests
+npm run lint      # Run Prettier and ESLint checks
+npm run format    # Format frontend files
+```
+
+## Project layout
+
+```text
+src/
+├── components/ui/   # Reusable UI components
+├── lib/             # API client, types, and shared utilities
+└── routes/          # SvelteKit pages and route-specific UI
+```
+
+The frontend is still under active development. Some module pages are intentionally minimal while backend response alignment, CRUD workflows, dashboard data, and automated coverage continue to be expanded.
