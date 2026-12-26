@@ -4,41 +4,34 @@ using PeopleCore.Application.Identity;
 using PeopleCore.Application.Identity.DTOs;
 using PeopleCore.Application.Identity.Services;
 using PeopleCore.Domain.Identity;
-using Microsoft.EntityFrameworkCore;
-using HrisDbContext = PeopleCore.Infrastructure.Data.DbContext;
+using Microsoft.AspNetCore.Authentication;
 
 namespace PeopleCore.Infrastructure.Services;
 
 public class AuthService(
     UserManager<ApplicationUser> userManager,
-    IJwtTokenService jwtTokenService,
-    HrisDbContext context)
+    SignInManager<ApplicationUser> signInManager)
     : IAuthService
 {
     public async Task<ApiResponse<AuthResponse>> LoginAsync(LoginRequest request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
-        if (user == null)
+        if (user == null || !user.IsActive)
         {
             return ApiResponse<AuthResponse>.Error("Invalid email or password");
         }
 
-        var passwordValid = await userManager.CheckPasswordAsync(user, request.Password);
-        if (!passwordValid)
+        var passwordValid = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!passwordValid.Succeeded)
         {
             return ApiResponse<AuthResponse>.Error("Invalid email or password");
         }
 
         var roles = await userManager.GetRolesAsync(user);
-        var employeeId = await context.Employees
-            .Where(e => e.Email == user.Email)
-            .Select(e => (int?)e.Id)
-            .FirstOrDefaultAsync();
-        var token = jwtTokenService.GenerateToken(user.Id, user.Email!, roles, employeeId);
+        await SignInAsync(user, request.RememberMe);
 
         return ApiResponse<AuthResponse>.Ok(new AuthResponse
         {
-            Token = token,
             Email = user.Email!,
             Roles = roles
         });
@@ -77,20 +70,25 @@ public class AuthService(
             return ApiResponse<AuthResponse>.Error("Registration failed", errors);
         }
 
-        await userManager.AddToRoleAsync(user, RoleConstants.Employee);
+        var roleResult = await userManager.AddToRoleAsync(user, RoleConstants.Employee);
+        if (!roleResult.Succeeded)
+            throw new InvalidOperationException("Unable to assign the Employee role.");
 
         var roles = await userManager.GetRolesAsync(user);
-        var employeeId = await context.Employees
-            .Where(e => e.Email == user.Email)
-            .Select(e => (int?)e.Id)
-            .FirstOrDefaultAsync();
-        var token = jwtTokenService.GenerateToken(user.Id, user.Email!, roles, employeeId);
+        await SignInAsync(user, rememberMe: false);
 
         return ApiResponse<AuthResponse>.Ok(new AuthResponse
         {
-            Token = token,
             Email = user.Email!,
             Roles = roles
         }, "Registration successful");
     }
+
+    private Task SignInAsync(ApplicationUser user, bool rememberMe) =>
+        signInManager.SignInAsync(user, new AuthenticationProperties
+        {
+            IsPersistent = rememberMe,
+            AllowRefresh = false,
+            ExpiresUtc = DateTimeOffset.UtcNow.Add(rememberMe ? TimeSpan.FromDays(7) : TimeSpan.FromHours(8))
+        });
 }

@@ -21,7 +21,7 @@ public class LeaveController(
         {
             var employeeId = currentUser.EmployeeId;
             if (employeeId == null)
-                return Unauthorized(new { success = false, message = "Employee not found for current user" });
+                return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Employee not found for current user" });
 
             request.EmployeeId = employeeId.Value;
         }

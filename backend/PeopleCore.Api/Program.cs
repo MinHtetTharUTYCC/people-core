@@ -1,9 +1,11 @@
 using FluentValidation;
 using FluentValidation.AspNetCore;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using PeopleCore.Api.Middleware;
 using PeopleCore.Api.Services;
 using PeopleCore.Application.Attendance.Services;
@@ -16,9 +18,7 @@ using PeopleCore.Application.Leave.Services;
 using PeopleCore.Application.Payroll.Services;
 using PeopleCore.Domain.Identity;
 using PeopleCore.Infrastructure.Data;
-using PeopleCore.Infrastructure.Security;
 using PeopleCore.Infrastructure.Services;
-using System.Text;
 using System.Text.Json.Serialization;
 using DbContext = PeopleCore.Infrastructure.Data.DbContext;
 
@@ -43,29 +43,40 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
-// Authentication
-var jwtSettings = builder.Configuration.GetSection("Jwt");
-var secretKey = jwtSettings.GetValue<string>("SecretKey") ?? "YourDefaultSecretKeyThatIsAtLeast32CharactersLong!";
-var issuer = jwtSettings.GetValue<string>("Issuer") ?? "PeopleCore";
-var audience = jwtSettings.GetValue<string>("Audience") ?? "PeopleCore";
-
-builder.Services.AddAuthentication(options =>
+// Identity owns the browser session; no bearer tokens are issued.
+builder.Services.AddScoped<ApplicationCookieEvents>();
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, ApplicationClaimsPrincipalFactory>();
+builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
+    options.Cookie.Name = "PeopleCore.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.Path = "/";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = false;
+    options.EventsType = typeof(ApplicationCookieEvents);
+});
+builder.Services.AddAntiforgery(options =>
 {
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = issuer,
-        ValidAudience = audience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
-    };
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "PeopleCore.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.Path = "/";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+});
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("PeopleCore");
+var keyPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keyPath))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    foreach (var proxy in builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [])
+        options.KnownProxies.Add(IPAddress.Parse(proxy));
 });
 
 // Authorization policies
@@ -77,7 +88,8 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Controllers
-builder.Services.AddControllers()
+builder.Services.AddScoped<CsrfValidationFilter>();
+builder.Services.AddControllers(options => options.Filters.AddService<CsrfValidationFilter>())
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
@@ -91,18 +103,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddValidatorsFromAssemblyContaining<ApiResponse<object>>();
 builder.Services.AddFluentValidationAutoValidation();
 
-// CORS
-builder.Services.AddCors(options =>
-{   
-    options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader());
-});
-
 // Register services
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<ILeaveService, LeaveService>();
@@ -110,6 +112,7 @@ builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IPayrollService, PayrollService>();
 
 var app = builder.Build();
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
@@ -119,7 +122,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandling();
 
-app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -130,7 +132,10 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DbContext>();
-    db.Database.Migrate();
+    if (app.Environment.IsEnvironment("Testing"))
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     await SeedData.SeedRolesAsync(roleManager);
@@ -140,3 +145,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Expose the entry point to isolated integration tests.
+public partial class Program { }

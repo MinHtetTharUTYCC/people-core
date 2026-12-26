@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using DbContext = PeopleCore.Infrastructure.Data.DbContext;
 
 namespace PeopleCore.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class HealthController(DbContext context, IConfiguration configuration) : ControllerBase
+public class HealthController(DbContext context, IAuthenticationSchemeProvider schemes) : ControllerBase
 {
     [HttpGet("")]
     public IActionResult GetHealth()
@@ -42,31 +43,16 @@ public class HealthController(DbContext context, IConfiguration configuration) :
     }
     
     [HttpGet("auth")]
-    public IActionResult GetAuthHealth()
+    public async Task<IActionResult> GetAuthHealth()
     {
-        var jwt = configuration.GetSection("Jwt");
-        var secretKey = jwt["SecretKey"];
-        var issuer = jwt["Issuer"];
-        var audience = jwt["Audience"];
-
-        var secretConfigured = !string.IsNullOrWhiteSpace(secretKey)
-            && !secretKey.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase)
-            && Encoding.UTF8.GetByteCount(secretKey) >= 32;
-        var issuerConfigured = !string.IsNullOrWhiteSpace(issuer);
-        var audienceConfigured = !string.IsNullOrWhiteSpace(audience);
-        var healthy = secretConfigured && issuerConfigured && audienceConfigured;
-
+        var scheme = await schemes.GetDefaultAuthenticateSchemeAsync();
+        var healthy = scheme?.Name == IdentityConstants.ApplicationScheme;
         var response = new
         {
             status = healthy ? "Auth Healthy" : "Auth Unhealthy",
             timestamp = DateTime.UtcNow,
-            secretKeyConfigured = secretConfigured,
-            issuerConfigured,
-            audienceConfigured
+            scheme = scheme?.Name
         };
-
         return healthy ? Ok(response) : StatusCode(503, response);
     }
-
-   
 }

@@ -15,7 +15,7 @@ public class AttendanceController(IAttendanceService service, ICurrentUserServic
     {
         if (currentUser.EmployeeId is not int employeeId)
         {
-            return Unauthorized(new { success = false, message = "Employee not found for current user" });
+            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Employee not found for current user" });
         }
 
         var result = await service.ClockInAsync(employeeId);
@@ -27,7 +27,7 @@ public class AttendanceController(IAttendanceService service, ICurrentUserServic
     {
         if (currentUser.EmployeeId is not int employeeId)
         {
-            return Unauthorized(new { success = false, message = "Employee not found for current user" });
+            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Employee not found for current user" });
         }
 
         var result = await service.ClockOutAsync(employeeId);
@@ -40,7 +40,7 @@ public class AttendanceController(IAttendanceService service, ICurrentUserServic
         var employeeId = currentUser.EmployeeId;
         if (employeeId == null)
         {
-            return Unauthorized(new { success = false, message = "Employee not found for current user" });
+            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Employee not found for current user" });
         }
 
         return Ok(await service.GetByEmployeeAsync(employeeId.Value, startDate, endDate));

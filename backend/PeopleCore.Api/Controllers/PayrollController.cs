@@ -10,6 +10,9 @@ namespace PeopleCore.Api.Controllers;
 [Authorize(Policy = "HROnly")]
 public class PayrollController(IPayrollService payrollService) : ControllerBase
 {
+    [HttpGet("salary-components")]
+    public async Task<IActionResult> GetAllSalaryComponents() => Ok(await payrollService.GetAllSalaryComponentsAsync());
+
     [HttpGet("salary-components/{employeeId}")]
     public async Task<IActionResult> GetSalaryComponents(int employeeId) => Ok(await payrollService.GetSalaryComponentsAsync(employeeId));
 
@@ -22,6 +25,9 @@ public class PayrollController(IPayrollService payrollService) : ControllerBase
 
     [HttpDelete("salary-components/{id}")]
     public async Task<IActionResult> DeleteSalaryComponent(int id) => Ok(await payrollService.DeleteSalaryComponentAsync(id));
+
+    [HttpGet("pay-runs")]
+    public async Task<IActionResult> GetAllPayRuns() => Ok(await payrollService.GetAllPayRunsAsync());
 
     [HttpGet("pay-runs/{employeeId}")]
     public async Task<IActionResult> GetPayRuns(int employeeId) => Ok(await payrollService.GetPayRunsAsync(employeeId));

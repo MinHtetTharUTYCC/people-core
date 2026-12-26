@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using PeopleCore.Application.Identity.Services;
 
@@ -11,12 +10,10 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
     public bool IsAuthenticated => Principal.Identity?.IsAuthenticated == true;
 
     public string UserId =>
-        Principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
-        ?? Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
         ?? throw new UnauthorizedAccessException();
     public string? Email =>
-        Principal.FindFirst(JwtRegisteredClaimNames.Email)?.Value
-        ?? Principal.FindFirst(ClaimTypes.Email)?.Value;
+        Principal.FindFirst(ClaimTypes.Email)?.Value;
     public IReadOnlyCollection<string> Roles =>
         Principal.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToArray();
     public int? EmployeeId

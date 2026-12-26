@@ -10,6 +10,14 @@ namespace PeopleCore.Infrastructure.Services;
 
 public class PayrollService(DbContext context) : IPayrollService
 {
+    public async Task<ApiResponse<IEnumerable<SalaryComponentResponse>>> GetAllSalaryComponentsAsync()
+    {
+        var components = await context.SalaryComponents
+            .OrderByDescending(sc => sc.Id)
+            .ToListAsync();
+        return ApiResponse<IEnumerable<SalaryComponentResponse>>.Ok(components.Select(MapSalaryComponent));
+    }
+
     public async Task<ApiResponse<IEnumerable<SalaryComponentResponse>>> GetSalaryComponentsAsync(int employeeId)
     {
         var components = await context.SalaryComponents
@@ -50,6 +58,14 @@ public class PayrollService(DbContext context) : IPayrollService
         context.SalaryComponents.Remove(component);
         await context.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Salary component deleted");
+    }
+
+    public async Task<ApiResponse<IEnumerable<PayRunResponse>>> GetAllPayRunsAsync()
+    {
+        var payRuns = await context.PayRuns
+            .OrderByDescending(pr => pr.CreatedAt)
+            .ToListAsync();
+        return ApiResponse<IEnumerable<PayRunResponse>>.Ok(payRuns.Select(MapPayRun));
     }
 
     public async Task<ApiResponse<IEnumerable<PayRunResponse>>> GetPayRunsAsync(int employeeId)
