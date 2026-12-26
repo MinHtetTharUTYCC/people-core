@@ -1,30 +1,86 @@
 import type { ApiResponse, Department } from '../types/api';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5057';
+export class ApiError extends Error {
+	constructor(
+		public status: number,
+		message: string
+	) {
+		super(message);
+	}
+}
 
 class ApiService {
-	private async fetchJson<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-		const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('auth_token') : null;
-		const headers = new Headers(options.headers);
-		headers.set('Content-Type', 'application/json');
-		if (token) headers.set('Authorization', `Bearer ${token}`);
+	private csrfToken: string | null = null;
+	private csrfPending: Promise<string> | null = null;
 
-		const response = await fetch(`${BASE_URL}/api${endpoint}`, {
+	resetCsrf() {
+		this.csrfToken = null;
+		this.csrfPending = null;
+	}
+
+	private async csrf(): Promise<string> {
+		if (this.csrfToken) return this.csrfToken;
+		if (!this.csrfPending) {
+			this.csrfPending = this.fetchJson<ApiResponse<{ requestToken: string }>>('/auth/csrf')
+				.then((response) => {
+					if (!response.data?.requestToken)
+						throw new Error('Unable to initialize request protection');
+					this.csrfToken = response.data.requestToken;
+					return this.csrfToken;
+				})
+				.finally(() => {
+					this.csrfPending = null;
+				});
+		}
+		return this.csrfPending;
+	}
+
+	private async fetchJson<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+		const headers = new Headers(options.headers);
+		if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+		const method = (options.method ?? 'GET').toUpperCase();
+		if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+			headers.set('X-CSRF-TOKEN', await this.csrf());
+		}
+		const response = await fetch(`/api${endpoint}`, {
 			...options,
+			credentials: 'same-origin',
 			headers
 		});
-
-		const data = await response.json();
-
-		if (!response.ok) {
-			if (response.status === 401 && typeof window !== 'undefined') {
-				sessionStorage.clear();
-				window.location.href = '/login';
-			}
-			throw new Error(data.errors?.[0]?.message || data.message || 'Request failed');
+		const text = await response.text();
+		let data: any = null;
+		try {
+			data = text ? JSON.parse(text) : null;
+		} catch {
+			/* Handle non-JSON errors below. */
 		}
+		if (!response.ok) {
+			if (response.status === 401 && endpoint !== '/auth/login' && typeof window !== 'undefined') {
+				this.resetCsrf();
+				window.dispatchEvent(new Event('peoplecore:unauthorized'));
+			}
+			const fallback =
+				response.status === 403
+					? 'Access denied'
+					: response.status === 401
+						? 'Your session has expired. Please log in.'
+						: `Request failed (${response.status})`;
+			throw new ApiError(
+				response.status,
+				data?.errors?.[0]?.message || data?.message || data?.title || fallback
+			);
+		}
+		if (text && data === null) throw new Error('The server returned an unexpected response');
+		return data as T;
+	}
 
-		return data;
+	async me() {
+		return this.request<AuthResponse>('/auth/me');
+	}
+
+	async logout() {
+		await this.post('/auth/logout');
+		this.resetCsrf();
 	}
 
 	private request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
@@ -43,11 +99,13 @@ class ApiService {
 	}
 
 	// Authentication
-	async login(email: string, password: string) {
-		return this.request<AuthResponse>('/auth/login', {
+	async login(email: string, password: string, rememberMe = false) {
+		const response = await this.request<AuthResponse>('/auth/login', {
 			method: 'POST',
-			body: JSON.stringify({ email, password })
+			body: JSON.stringify({ email, password, rememberMe })
 		});
+		this.resetCsrf();
+		return response;
 	}
 
 	async register(
@@ -57,19 +115,21 @@ class ApiService {
 		password: string,
 		role: string
 	) {
-		return this.request<AuthResponse>('/auth/register', {
+		const response = await this.request<AuthResponse>('/auth/register', {
 			method: 'POST',
 			body: JSON.stringify({ firstName, lastName, email, password, role })
 		});
+		this.resetCsrf();
+		return response;
 	}
 
 	// Departments
 	async getDepartments() {
-		return this.request<ApiResponse<Department[]>>('/departments');
+		return this.request<Department[]>('/departments');
 	}
 
 	async createDepartment(dept: { name: string; code: string; parentDepartmentId?: number }) {
-		return this.request<ApiResponse<Department>>('/departments', {
+		return this.request<Department>('/departments', {
 			method: 'POST',
 			body: JSON.stringify(dept)
 		});
@@ -81,7 +141,6 @@ class ApiService {
 export const api = new ApiService();
 
 export interface AuthResponse {
-	token: string;
 	email: string;
 	roles: string[];
 }

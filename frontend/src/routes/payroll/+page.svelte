@@ -10,8 +10,8 @@
   onMount(async () => {
     try {
       const [prResp, scResp] = await Promise.all([
-        api.get('/pay-runs'),
-        api.get('/salary-components')
+        api.get('/payroll/pay-runs'),
+        api.get('/payroll/salary-components')
       ])
       payRuns = prResp.data || []
       salaryComponents = scResp.data || []
@@ -23,21 +23,23 @@
   })
 </script>
 
-<div class="p-6 bg-white rounded-lg shadow-md max-w-3xl mx-auto">
-  <h2 class="text-2xl font-bold text-gray-900 mb-6">Payroll Dashboard</h2>
+<div class="module-page">
+	<div class="module-content module-card">
+	<h1 class="module-title">Payroll</h1>
+	<p class="module-subtitle">Review pay runs and salary components.</p>
 
   {#if loading}
     <p class="text-gray-600">Loading payroll data...</p>
   {:else if error}
-    <p class="text-red-600">Error: {error}</p>
+    <p class="module-error">Error: {error}</p>
   {:else}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      <div class="p-4 rounded-md bg-gray-50">
+      <div class="border-y border-slate-200 bg-transparent p-4">
         <h3 class="font-medium">Pay Runs</h3>
         <p class="text-3xl font-bold">{payRuns.length}</p>
         <p class="text-sm text-gray-500">Total pay runs</p>
       </div>
-      <div class="p-4 rounded-md bg-gray-50">
+      <div class="border-y border-slate-200 bg-transparent p-4">
         <h3 class="font-medium">Salary Components</h3>
         <p class="text-3xl font-bold">{salaryComponents.length}</p>
         <p class="text-sm text-gray-500">Total components</p>
@@ -69,4 +71,5 @@
       </div>
     </div>
   {/if}
+	</div>
 </div>

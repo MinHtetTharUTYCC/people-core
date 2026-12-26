@@ -19,15 +19,8 @@ The development server is normally available at `http://localhost:5173`.
 
 ## API configuration
 
-The API client reads `VITE_API_BASE_URL` and defaults to `http://localhost:5057` when the variable is not set.
+The API client uses relative `/api` URLs and same-origin HttpOnly cookies. Vite proxies requests to `http://localhost:5057`. Production must expose the API under the frontend's public origin. `VITE_API_BASE_URL` is no longer used.
 
-For a local `.env` file:
-
-```text
-VITE_API_BASE_URL=http://localhost:5057
-```
-
-`vite.config.ts` also defines a development `/api` proxy to the backend. If you change the backend port, update the API base URL and proxy target together.
 
 ## Routes
 
@@ -41,7 +34,7 @@ VITE_API_BASE_URL=http://localhost:5057
 - `/attendance` — clock-in/out and attendance history
 - `/payroll` — payroll screens
 
-The dashboard reads the authenticated user role and shows the navigation and actions intended for that role. The API client attaches the browser session’s JWT bearer token to requests and redirects expired sessions to `/login`.
+The layout restores authentication through `/api/auth/me` before rendering protected pages. The dashboard uses the returned email and roles. Cookies are sent automatically; unsafe requests include an antiforgery header. Expired sessions redirect to `/login`, while network and server failures offer retry without clearing authentication. Remember me persists login for seven days; normal sessions have an eight-hour ticket lifetime. See the root README for deployment and isolated browser-test instructions.
 
 ## Commands
 

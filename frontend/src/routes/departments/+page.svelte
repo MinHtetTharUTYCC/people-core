@@ -18,21 +18,24 @@
   })
 </script>
 
-<div class="p-6 bg-white rounded-lg shadow-md max-w-2xl mx-auto">
-  <h2 class="text-2xl font-bold text-gray-900 mb-6">Department Management</h2>
+<div class="module-page">
+	<div class="module-content module-card">
+	<h1 class="module-title">Department management</h1>
+	<p class="module-subtitle">Keep teams and your organization structure in order.</p>
 
   {#if loading}
     <p class="text-gray-600">Loading departments...</p>
   {:else if error}
-    <p class="text-red-600">Error: {error}</p>
+    <p class="module-error">Error: {error}</p>
   {:else}
-    <div class="space-y-4">
+    <div class="module-list">
       {#each departments as dept}
-        <div class="p-4 border rounded-md hover:bg-gray-50">
+        <div class="module-row">
           <h3 class="font-medium">{dept.code} - {dept.name}</h3>
           <p class="text-sm text-gray-500">Parent ID: {dept.parentDepartmentId || '—'}</p>
         </div>
       {/each}
     </div>
   {/if}
+	</div>
 </div>

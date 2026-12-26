@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { api } from '#lib';
+	import { useAuth } from '#lib/auth.ts';
+	import { goto } from '$app/navigation';
+	const auth = useAuth();
+	let rememberMe = false;
 	import { onMount } from 'svelte';
 	import Input from '../../components/ui/Input.svelte';
 
@@ -18,15 +22,13 @@
 		error = null;
 
 		try {
-			const resp = await api.login(email, password);
+			const resp = await api.login(email, password, rememberMe);
 
-			if (resp.data?.token) {
-				sessionStorage.setItem('auth_token', resp.data.token);
-				sessionStorage.setItem('auth_roles', JSON.stringify(resp.data.roles ?? []));
-				sessionStorage.setItem('auth_email', resp.data.email ?? email);
-				window.location.href = '/dashboard';
+			if (resp.success && resp.data) {
+				auth.accept(resp.data);
+				await goto('/dashboard');
 			} else {
-				error = resp.errors?.[0]?.message || 'Login failed';
+				error = resp.errors?.[0]?.message || resp.message || 'Login failed';
 			}
 		} catch (e: any) {
 			error = e.message || 'Login failed';
@@ -38,7 +40,7 @@
 
 <div class="flex min-h-screen items-center justify-center bg-gray-100 p-6">
 	<div class="w-full max-w-md rounded-lg bg-white p-8 shadow-xl">
-		<h2 class="mb-6 text-center text-2xl font-bold">Login</h2>
+		<h2 class="mb-6 text-center text-2xl font-bold">Login to PeopleCore</h2>
 
 		{#if error}
 			<p class="mb-4 text-sm text-red-600">Error: {error}</p>
@@ -61,8 +63,18 @@
 				<Input type="password" bind:value={password} placeholder="••••••••" />
 			</div>
 
+			<label class="flex items-center gap-2 text-sm">
+				<input type="checkbox" bind:checked={rememberMe} /> Remember me for seven days
+			</label>
+
 			<div>
-				<button type="submit" class="btn btn-primary w-full">Login</button>
+				<button
+					type="submit"
+					disabled={isLoading}
+					class="btn btn-primary w-full cursor-pointer rounded-lg bg-cyan-500 px-4 py-2 text-white hover:bg-cyan-600"
+				>
+					Login
+				</button>
 			</div>
 		</form>
 	</div>
