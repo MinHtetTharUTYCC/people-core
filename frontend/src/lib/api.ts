@@ -1,12 +1,44 @@
-import type { ApiResponse, Department } from '../types/api';
+import type { ApiResponse, Department, ValidationError } from '../types/api';
 
 export class ApiError extends Error {
 	constructor(
 		public status: number,
-		message: string
+		message: string,
+		public errors: ValidationError[] = []
 	) {
 		super(message);
+		this.name = 'ApiError';
 	}
+}
+
+function validationErrorsFrom(data: any): ValidationError[] {
+	const rawErrors = data?.errors;
+	if (!rawErrors) return [];
+
+	if (Array.isArray(rawErrors)) {
+		return rawErrors
+			.map((error) => ({
+				field: typeof error?.field === 'string' ? error.field : '',
+				message:
+					typeof error === 'string'
+						? error
+						: typeof error?.message === 'string'
+							? error.message
+							: ''
+			}))
+			.filter((error) => error.message);
+	}
+
+	if (typeof rawErrors === 'object') {
+		return Object.entries(rawErrors).flatMap(([field, messages]) => {
+			const values = Array.isArray(messages) ? messages : [messages];
+			return values
+				.filter((message): message is string => typeof message === 'string' && message.length > 0)
+				.map((message) => ({ field, message }));
+		});
+	}
+
+	return [];
 }
 
 class ApiService {
@@ -63,11 +95,20 @@ class ApiService {
 				response.status === 403
 					? 'Access denied'
 					: response.status === 401
-						? 'Your session has expired. Please log in.'
-						: `Request failed (${response.status})`;
+					? 'Your session has expired. Please log in.'
+					: `Request failed (${response.status})`;
+			const errors = validationErrorsFrom(data);
+			const message =
+				data?.message ||
+				(errors.length > 0 ? 'Please correct the highlighted fields.' : null) ||
+				(data?.title && data.title !== 'One or more validation errors occurred.'
+					? data.title
+					: null) ||
+				fallback;
 			throw new ApiError(
 				response.status,
-				data?.errors?.[0]?.message || data?.message || data?.title || fallback
+				message,
+				errors
 			);
 		}
 		if (text && data === null) throw new Error('The server returned an unexpected response');

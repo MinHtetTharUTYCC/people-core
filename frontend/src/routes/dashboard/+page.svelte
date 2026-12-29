@@ -1,5 +1,6 @@
 ﻿<script lang="ts">
 	import { useAuth } from '../../lib/auth';
+	import Button from '../../components/ui/Button.svelte';
 	const auth = useAuth();
 	const role = $derived(
 		$auth.user?.roles.includes('Admin')
@@ -103,9 +104,9 @@
 							: 'Your working day and time away. All in one place.'}
 					</p>
 				</div>
-				<a class="button secondary" href="/leave">
+				<Button href="/leave" variant="secondary">
 					{@render icon('calendar', 18)}{staff ? 'Review leave' : 'Request leave'}
-				</a>
+				</Button>
 			</div>
 			<section class="focus-panel" aria-labelledby="focus-title">
 				<div class="focus-copy">
@@ -120,9 +121,9 @@
 							? 'Keep employee details organized and give your team the support they need, from their first day onward.'
 							: 'Head to attendance to clock in, check your records, or wrap up your working day.'}
 					</p>
-					<a class="button primary" href={staff ? '/employees' : '/attendance'}>
+					<Button href={staff ? '/employees' : '/attendance'}>
 						{staff ? 'Open employee directory' : 'Open attendance'}{@render icon('arrow', 18)}
-					</a>
+					</Button>
 				</div>
 				<div class="people-art" aria-hidden="true">
 					<div class="orbit"></div>
@@ -198,31 +199,6 @@
 		font-size: 14px;
 		margin-top: 12px;
 		line-height: 1.6;
-	}
-	.button {
-		display: inline-flex;
-		justify-content: center;
-		align-items: center;
-		gap: 12px;
-		padding: 12px 17px;
-		font-size: 13px;
-		font-weight: 600;
-		border-radius: 6px;
-		flex-shrink: 0;
-	}
-	.secondary {
-		background: white;
-		border: 1px solid #cbd8e2;
-	}
-	.secondary:hover {
-		background: #eaf1f7;
-	}
-	.primary {
-		background: var(--teal);
-		color: white;
-	}
-	.primary:hover {
-		background: #105552;
 	}
 	.focus-panel {
 		display: grid;

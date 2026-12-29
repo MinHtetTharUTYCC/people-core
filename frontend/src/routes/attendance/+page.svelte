@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api } from '#lib';
+	import Button from '../../components/ui/Button.svelte';
 
 	type AttendanceRecord = {
 		id: number;
@@ -49,19 +50,16 @@
 				<p class="module-subtitle">Record your workday and review recent attendance.</p>
 			</div>
 			<div class="flex gap-3">
-				<button
-					disabled={working}
-					onclick={() => clock('clock-in')}
-					class="rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
-				>
+				<Button loading={working} loadingLabel="Updating" onclick={() => clock('clock-in')}>
 					Clock in
-				</button><button
-					disabled={working}
+				</Button><Button
+					variant="secondary"
+					loading={working}
+					loadingLabel="Updating"
 					onclick={() => clock('clock-out')}
-					class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50"
 				>
 					Clock out
-				</button>
+				</Button>
 			</div>
 		</div>
 

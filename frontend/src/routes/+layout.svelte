@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { AUTH_CONTEXT, createAuth } from '#lib/auth.ts';
 	import DashboardSidebar from '../components/DashboardSidebar.svelte';
+	import Button from '../components/ui/Button.svelte';
 
 	let { children }: LayoutProps = $props();
 	const auth = createAuth();
@@ -62,7 +63,7 @@
 				<p class="auth-gate-kicker">PeopleCore workspace</p>
 				<h1>We couldn’t open your workspace</h1>
 				<p>{$auth.error}</p>
-				<button class="auth-gate-action" onclick={() => auth.restore()}>Try again</button>
+				<Button onclick={() => auth.restore()}>Try again</Button>
 			</div>
 		</div>
 	</div>
@@ -96,9 +97,7 @@
 	.auth-gate-copy > p:not(.auth-gate-kicker) { max-width: 420px; margin: 18px 0 0; color: #586b7c; font: 15px/1.65 'Segoe UI', 'Helvetica Neue', sans-serif; }
 	.auth-gate-progress { width: min(100%, 360px); height: 2px; margin-top: 38px; overflow: hidden; background: #dce5ed; }
 	.auth-gate-progress span { display: block; width: 42%; height: 100%; background: #176b68; animation: auth-progress 1.4s ease-in-out infinite; }
-	.auth-gate-action { margin-top: 30px; padding: 12px 18px; border: 1px solid #203c58; background: #203c58; color: #fff; font: 600 13px 'Segoe UI', 'Helvetica Neue', sans-serif; cursor: pointer; }
-	.auth-gate-action:hover { background: #176b68; border-color: #176b68; }
-	.auth-gate-action:focus-visible { outline: 3px solid rgb(23 107 104 / 35%); outline-offset: 3px; }
+	.auth-gate-copy :global(.btn) { margin-top: 30px; }
 	@keyframes auth-progress { 0% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
 	@media (prefers-reduced-motion: reduce) { .auth-gate-progress span { animation: none; width: 100%; } }
 	@media (max-width: 760px) { .app-shell { display: block; } .app-topbar { height: 56px; padding-inline: 20px; } .auth-gate { grid-template-columns: 12px minmax(0, 1fr); } .auth-gate-rail { padding-top: 24px; } .auth-gate-mark { display: none; } .auth-gate-body { padding: 32px 24px; } .auth-gate h1 { font-size: 36px; } }

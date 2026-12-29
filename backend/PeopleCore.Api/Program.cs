@@ -94,6 +94,24 @@ builder.Services.AddControllers(options => options.Filters.AddService<CsrfValida
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .SelectMany(entry => entry.Value!.Errors.Select(error => new ValidationError
+                {
+                    Field = entry.Key,
+                    Message = string.IsNullOrWhiteSpace(error.ErrorMessage)
+                        ? "The value is invalid."
+                        : error.ErrorMessage
+                }));
+
+            return new BadRequestObjectResult(ApiResponse<object>.Error(
+                "Please correct the highlighted fields.", errors));
+        };
     });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
